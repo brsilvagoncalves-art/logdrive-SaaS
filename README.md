@@ -43,8 +43,9 @@ logdrive/
 🚀 Como Executar
 
 pip install fastapi sqlmodel uvicorn python-multipart fpdf python-jose[cryptography] passlib[bcrypt]
-    ```
+
 Inicie o servidor:
+
   uvicorn app.main:app --reload
     
 Acesse 'http://localhost:8000/static/cadastro.html' para registrar sua primeira empresa.
