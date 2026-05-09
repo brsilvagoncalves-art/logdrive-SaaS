@@ -19,7 +19,6 @@
 
     <div class="container">
         <div class="row mb-4" id="stats-overview">
-            <!-- Cards de resumo (Total de Empresas, Total de Entregas) -->
         </div>
 
         <div class="card shadow-sm border-0" style="border-radius: 15px;">
@@ -39,7 +38,6 @@
                         </tr>
                     </thead>
                     <tbody id="tabelaEmpresas">
-                        <!-- Dados via JavaScript -->
                     </tbody>
                 </table>
             </div>
@@ -63,7 +61,6 @@
 
             const dados = await res.json();
             
-            // Preenche a tabela
             document.getElementById('tabelaEmpresas').innerHTML = dados.map(e => `
                 <tr>
                     <td>#${e.id}</td>

@@ -48,8 +48,7 @@
                 const data = await res.json();
                 localStorage.setItem('access_token', data.access_token);
                 
-                // Redireciona para o admin (Se for o seu usuário 'admin' principal, 
-                // você pode ir manualmente para o super_admin.html depois)
+                // Redireciona para o admin 
                 window.location.href = '/static/admin.html';
             } else {
                 alert("Usuário ou senha incorretos!");

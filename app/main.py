@@ -24,19 +24,17 @@ ALGORITHM = "HS256"
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
-# Diretório de Uploads Protegido
 UPLOAD_DIR = "uploads"
 if not os.path.exists(UPLOAD_DIR):
     os.makedirs(UPLOAD_DIR)
 
-# Montagem de arquivos estáticos (Exceto uploads para segurança)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 @app.on_event("startup")
 def on_startup():
     create_db_and_tables()
 
-# --- UTILITÁRIOS DE SEGURANÇA ---
+# UTILITÁRIOS
 def hash_p(s): return pwd_context.hash(s)
 def verify_p(s, h): return pwd_context.verify(s, h)
 
@@ -54,7 +52,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme), session: Session
         raise HTTPException(status_code=401, detail="Usuário não encontrado")
     return user
 
-# --- ROTAS DE AUTENTICAÇÃO E REGISTRO ---
+# REGISTRO 
 class EmpresaRegistro(BaseModel):
     nome_fantasia: str
     cnpj: str
@@ -94,7 +92,7 @@ async def login(form: OAuth2PasswordRequestForm = Depends(), session: Session = 
     }
     return {"access_token": jwt.encode(token_data, SECRET_KEY, ALGORITHM), "token_type": "bearer"}
 
-# --- GESTÃO DE ORDENS (MULTI-TENANT) ---
+# GESTÃO DE ORDENS
 class OrdemCreate(BaseModel):
     cliente_nome: str
     cliente_telefone: str
@@ -117,7 +115,7 @@ def listar_ordens(user: Usuario = Depends(get_current_user), session: Session = 
         .order_by(OrdemServico.id.desc())
     ).all()
 
-# --- RASTREIO E GPS (TEMPO REAL) ---
+# RASTREIO
 @app.get("/rastreio/{token}")
 def consultar_rastreio(token: UUID, session: Session = Depends(get_session)):
     o = session.exec(select(OrdemServico).where(OrdemServico.token_rastreio == token)).first()
@@ -160,7 +158,7 @@ async def finalizar_entrega(
     session.commit()
     return {"ok": True}
 
-# --- RELATÓRIOS E SEGURANÇA DE ARQUIVOS ---
+# RELATÓRIOS E SEGURANÇA DE ARQUIVOS 
 @app.get("/relatorio-pdf")
 def gerar_relatorio_pdf(user: Usuario = Depends(get_current_user), session: Session = Depends(get_session)):
     ordens = session.exec(select(OrdemServico).where(OrdemServico.empresa_id == user.empresa_id)).all()
@@ -191,7 +189,7 @@ async def ver_foto(arquivo_nome: str, user: Usuario = Depends(get_current_user),
     
     return FileResponse(path)
 
-# --- SUPER ADMIN (VISÃO GLOBAL) ---
+# VISÃO GLOBAL
 @app.get("/super-admin/dashboard")
 async def dashboard_global(user: Usuario = Depends(get_current_user), session: Session = Depends(get_session)):
     if user.username != "admin": raise HTTPException(403)
