@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>LogDrive - Master Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; }
+        .stat-card { border-radius: 15px; border: none; transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-5px); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark mb-4">
+        <div class="container">
+            <span class="navbar-brand fw-bold">🚀 LogDrive Master Admin</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row mb-4" id="stats-overview">
+            <!-- Cards de resumo (Total de Empresas, Total de Entregas) -->
+        </div>
+
+        <div class="card shadow-sm border-0" style="border-radius: 15px;">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Empresas Clientes</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle m-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Empresa</th>
+                            <th>CNPJ</th>
+                            <th class="text-center">Usuários</th>
+                            <th class="text-center">Total Entregas</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaEmpresas">
+                        <!-- Dados via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('access_token');
+        if (!token) window.location.href = '/static/login.html';
+
+        async function carregarDashboard() {
+            const res = await fetch('/super-admin/dashboard', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!res.ok) {
+                alert("Acesso negado! Esta tela é apenas para o dono do sistema.");
+                window.location.href = '/static/admin.html';
+                return;
+            }
+
+            const dados = await res.json();
+            
+            // Preenche a tabela
+            document.getElementById('tabelaEmpresas').innerHTML = dados.map(e => `
+                <tr>
+                    <td>#${e.id}</td>
+                    <td><b>${e.nome}</b></td>
+                    <td>${e.cnpj}</td>
+                    <td class="text-center">${e.total_usuarios}</td>
+                    <td class="text-center">
+                        <span class="badge bg-primary rounded-pill">${e.total_ordens}</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger" onclick="suspender('${e.id}')">Suspender</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function suspender(id) {
+            alert("Funcionalidade de suspensão de cliente (Inadimplência) será implementada no módulo financeiro.");
+        }
+
+        carregarDashboard();
+    </script>
+</body>
+</html>

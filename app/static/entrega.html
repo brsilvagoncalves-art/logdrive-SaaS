@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motorista - LogDrive</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style> #map { height: 250px; border-radius: 15px; margin-bottom: 20px; } </style>
+</head>
+<body class="bg-dark text-white">
+    <div class="container py-4">
+        <div class="card bg-secondary text-white shadow-lg border-0 p-3">
+            <h4 class="text-center mb-3">🚚 Painel de Trabalho</h4>
+            <p id="infoDestino" class="fw-bold text-center"></p>
+            <div id="map"></div>
+            
+            <button class="btn btn-outline-info w-100 mb-4" onclick="abrirWaze()">📍 Abrir no GPS</button>
+
+            <div class="bg-dark p-3 rounded mb-4">
+                <label class="small text-info">Evidência de Entrega:</label>
+                <input type="file" id="foto" class="form-control mb-3" accept="image/*">
+                <button class="btn btn-success w-100 mb-2" onclick="enviar('entregue')">✅ Finalizar Entrega</button>
+            </div>
+
+            <label class="small text-warning">Relatar Problema:</label>
+            <select id="motivo" class="form-select mb-2">
+                <option value="Cliente Ausente">Cliente Ausente</option>
+                <option value="Endereco Incorreto">Endereço Incorreto</option>
+            </select>
+            <button class="btn btn-danger w-100" onclick="enviar('falha')">⚠️ Reportar Falha</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const tr = new URLSearchParams(window.location.search).get('token');
+        let orderId, endereco;
+
+        async function init() {
+            const r = await fetch(`/rastreio/${tr}`);
+            const d = await r.json();
+            orderId = d.id; endereco = d.endereco;
+            document.getElementById('infoDestino').innerText = d.cliente;
+            
+            const g = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${d.endereco}`);
+            const gData = await g.json();
+            if(gData[0]) {
+                const map = L.map('map').setView([gData[0].lat, gData[0].lon], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                L.marker([gData[0].lat, gData[0].lon]).addTo(map);
+            }
+            iniciarRastreioGPS();
+        }
+
+        function abrirWaze() { window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco)}`); }
+
+        function iniciarRastreioGPS() {
+            if ("geolocation" in navigator) {
+                setInterval(() => {
+                    navigator.geolocation.getCurrentPosition(async (pos) => {
+                        const fd = new FormData();
+                        fd.append('lat', pos.coords.latitude);
+                        fd.append('lon', pos.coords.longitude);
+                        await fetch(`/ordens/${orderId}/posicao`, { method: 'POST', body: fd });
+                    });
+                }, 30000); // Atualiza servidor a cada 30s
+            }
+        }
+
+        async function enviar(status) {
+            const fd = new FormData();
+            if(status === 'entregue') {
+                const f = document.getElementById('foto').files[0];
+                if(!f) return alert("Anexe a foto!");
+                fd.append('arquivo', f);
+            } else {
+                fd.append('motivo', document.getElementById('motivo').value);
+            }
+            await fetch(`/ordens/${orderId}/finalizar?status=${status}`, { method: 'POST', body: fd });
+            alert("Processado!"); location.reload();
+        }
+        init();
+    </script>
+</body>
+</html>

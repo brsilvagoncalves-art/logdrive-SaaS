@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreio - LogDrive</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style> #map { height: 350px; border-radius: 20px; border: 4px solid white; } </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="card shadow-lg border-0 text-center mx-auto" style="max-width: 500px; border-radius: 25px;">
+            <div class="card-body">
+                <h3 class="fw-bold mb-4">📦 Rastreio LogDrive</h3>
+                <div id="st" class="badge p-3 fs-6 mb-3">Carregando...</div>
+                <p id="msg_falha" class="text-danger fw-bold"></p>
+                <div id="map" class="shadow-sm"></div>
+                <p class="text-muted small mt-3">Atualizamos sua posição a cada 10 segundos.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const tr = new URLSearchParams(window.location.search).get('token');
+        let map, markerDestino, markerCaminhao;
+
+        async function init() {
+            const r = await fetch(`/rastreio/${tr}`);
+            const d = await r.json();
+            
+            const badge = document.getElementById('st');
+            badge.innerText = d.status.toUpperCase();
+            badge.className = d.status === 'entregue' ? "badge bg-success p-3 mb-3" : (d.status === 'falha' ? "badge bg-danger p-3 mb-3" : "badge bg-primary p-3 mb-3");
+            
+            if(d.status === 'falha') document.getElementById('msg_falha').innerText = `Ocorrência: ${d.motivo}`;
+
+            if(!map) {
+                map = L.map('map').setView([0,0], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                
+                const g = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${d.endereco}`);
+                const gData = await g.json();
+                if(gData[0]) {
+                    markerDestino = L.marker([gData[0].lat, gData[0].lon]).addTo(map).bindPopup("Seu Endereço");
+                    map.setView([gData[0].lat, gData[0].lon], 14);
+                }
+            }
+
+            // Atualiza o caminhãozinho se houver lat/lon
+            if(d.lat_atual && d.lon_atual) {
+                const pos = [d.lat_atual, d.lon_atual];
+                if(!markerCaminhao) {
+                    markerCaminhao = L.marker(pos, {
+                        icon: L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/754/754848.png', iconSize: [40, 40] })
+                    }).addTo(map).bindPopup("Entregador está aqui");
+                } else {
+                    markerCaminhao.setLatLng(pos);
+                }
+            }
+        }
+
+        setInterval(init, 10000); // Polling de 10 segundos
+        init();
+    </script>
+</body>
+</html>

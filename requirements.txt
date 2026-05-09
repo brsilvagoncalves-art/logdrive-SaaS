@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+python-multipart
+passlib[bcrypt]
+python-jose[cryptography]
+fpdf2
+bcrypt==4.0.1

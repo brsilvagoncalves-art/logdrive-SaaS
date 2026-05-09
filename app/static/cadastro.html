@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogDrive - Começar Agora</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #0d6efd 0%, #003d99 100%); min-height: 100vh; display: flex; align-items: center; }
+        .card { border-radius: 20px; border: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card shadow-lg p-4">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold">🚀 LogDrive SaaS</h2>
+                        <p class="text-muted">Cadastre sua transportadora em segundos</p>
+                    </div>
+                    <form id="formRegistro">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Nome da Empresa</label>
+                            <input type="text" id="nome" class="form-control" placeholder="Ex: JVL Transportes" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">CNPJ</label>
+                            <input type="text" id="cnpj" class="form-control" placeholder="00.000.000/0001-00" required>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Seu Usuário (Admin)</label>
+                            <input type="text" id="user" class="form-control" placeholder="Ex: bruno_admin" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Sua Senha</label>
+                            <input type="password" id="pass" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Criar Minha Conta</button>
+                    </form>
+                    <div class="text-center mt-3">
+                        <a href="/static/login.html" class="text-decoration-none small text-muted">Já tenho conta</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('formRegistro').onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = {
+                nome_fantasia: document.getElementById('nome').value,
+                cnpj: document.getElementById('cnpj').value,
+                admin_username: document.getElementById('user').value,
+                admin_password: document.getElementById('pass').value
+            };
+
+            const res = await fetch('/registrar-empresa', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert("Conta criada com sucesso! Você será redirecionado para o login.");
+                window.location.href = '/static/login.html';
+            } else {
+                const erro = await res.json();
+                alert("Erro: " + erro.detail);
+            }
+        };
+    </script>
+</body>
+</html>
